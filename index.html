@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator Profit InferHub</title>
+<meta name="theme-color" content="#0b0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Profit Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{ --bg:#0b0c10; --card:#12141a; --in:#171a21; --line:#232733; --fg:#e8eaf0; --mut:#8b90a0; --acc:#a855f7; --ok:#22c55e; --bad:#ef4444; }
+  @media (prefers-color-scheme: light){ :root{ --bg:#f6f7f9; --card:#fff; --in:#f1f3f7; --line:#e2e6ee; --fg:#14161c; --mut:#5d6373; } }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:820px;margin:0 auto;padding:20px 18px 50px}
+  h1{font-size:19px;margin:0 0 10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:620px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+  select,input[type=number]{width:100%;background:var(--in);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:9px 10px;font:inherit}
+  input[type=range]{width:100%;accent-color:var(--acc)}
+  .discrow{display:flex;align-items:center;gap:12px}
+  .discrow input[type=range]{flex:1}
+  .discrow input[type=number]{width:92px}
+  .hint{font-size:12px;color:var(--mut);margin-top:5px}
+  .out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:620px){.out{grid-template-columns:1fr}}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--in)}
+  .stat .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  .stat .v{font-size:28px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+  .stat .s{font-size:12px;color:var(--mut);margin-top:2px}
+  .pos{color:var(--ok)} .neg{color:var(--bad)}
+  .note{font-size:12px;color:var(--mut);line-height:1.55}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Kalkulator Profit InferHub</h1>
+  <div class="pill" id="clock">memuat jam…</div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label>Paket Alibaba</label>
+        <select id="plan"></select>
+      </div>
+      <div>
+        <label>Jumlah kredit</label>
+        <input type="number" id="credits" min="0" step="1000" value="40000">
+        <div class="hint" id="credHint"></div>
+      </div>
+      <div>
+        <label>Diskon ask di InferHub (% off)</label>
+        <div class="discrow">
+          <input type="range" id="disc" min="40" max="98" step="0.5" value="79">
+          <input type="number" id="discN" min="0" max="98" step="0.5" value="79">
+        </div>
+        <div class="hint" id="discHint"></div>
+      </div>
+      <div>
+        <label>Jam jual</label>
+        <select id="mode">
+          <option value="offpeak">Cuma off-peak (mati pas jam sibuk)</option>
+          <option value="24">Nyala 24 jam</option>
+        </select>
+        <div class="hint" id="modeHint"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="out">
+      <div class="stat">
+        <div class="k">Modal</div>
+        <div class="v" id="oC">–</div>
+        <div class="s" id="oC2"></div>
+      </div>
+      <div class="stat">
+        <div class="k">Omzet</div>
+        <div class="v" id="oR">–</div>
+        <div class="s" id="oR2"></div>
+      </div>
+      <div class="stat">
+        <div class="k">Profit</div>
+        <div class="v" id="oP">–</div>
+        <div class="s" id="oP2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    Harga resmi DeepSeek V4.1-Flash: $0.15 / 1 juta token input, $0.60 / 1 juta output, $0.003 cache.
+    Kredit Alibaba: 100 / 400 / 2 kredit per 1 juta token — jadi <b>1 dolar harga resmi = 333 kredit di off-peak, 667 kredit di jam sibuk</b>.
+    Omzet = (100 − diskon)% × nilai harga resmi. Profit = omzet − modal. Jam sibuk: Senin–Jumat 08:00–11:00 &amp; 13:00–17:00 WIB.
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS = "ih_simple_v3";
+  var PLANS = [
+    {id:"lite6",  n:"Lite $6 / 20.000 kredit",        p:6,  c:20000},
+    {id:"promo3", n:"Lite promo $3 / 20.000 kredit",  p:3,  c:20000},
+    {id:"ess10",  n:"Essential $10 / 45.000 kredit",  p:10, c:45000},
+    {id:"std18",  n:"Standard $18 / 80.000 kredit",   p:18, c:80000},
+    {id:"pro43",  n:"Pro $43 / 200.000 kredit",       p:43, c:200000},
+    {id:"bundle", n:"Extra Bundle $15 / 20.000 kredit", p:15, c:20000}
+  ];
+  var CR_OFF = 333.5;            // kredit per $1 harga resmi, off-peak
+  var PEAK_FRAC = 35/168;        // porsi jam sibuk dalam seminggu (7 jam x 5 hari / 168 jam)
+  var IDR = 16400;
+  var $ = function(id){ return document.getElementById(id); };
+
+  var st = (function(){ try{ return JSON.parse(localStorage.getItem(LS)) || null; }catch(e){ return null; } })()
+        || {plan:"promo3", credits:40000, disc:79, mode:"offpeak"};
+  function save(){ try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} }
+
+  PLANS.forEach(function(p){ var o=document.createElement("option"); o.value=p.id; o.textContent=p.n; $("plan").appendChild(o); });
+
+  function plan(){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id===st.plan) return PLANS[i]; return PLANS[1]; }
+  function usd(v,d){ d = d==null?2:d; return (v<0?"−$":"$") + Math.abs(v).toFixed(d); }
+  function num(v){ return v.toLocaleString("id-ID"); }
+
+  function calc(){
+    var p = plan();
+    var perCredit = p.p / p.c;
+    var cost = st.credits * perCredit;
+    var crPerUsd = CR_OFF * (st.mode === "24" ? (1 + PEAK_FRAC) : 1);
+    var listValue = st.credits / crPerUsd;          // nilai harga resmi yang lu jual
+    var revPct = 1 - st.disc/100;
+    var revenue = listValue * revPct;
+    return {p:p, perCredit:perCredit, cost:cost, crPerUsd:crPerUsd, listValue:listValue, revPct:revPct, revenue:revenue, profit:revenue - cost};
+  }
+
+  function render(){
+    var m = calc();
+    $("credHint").textContent = "= " + (m.p.c>0 ? (st.credits/m.p.c).toFixed(2).replace(/\.?0+$/,"") : 0) + " paket × " + num(m.p.c);
+    $("discHint").textContent = "Lu terima " + (m.revPct*100).toFixed(1).replace(/\.0$/,"") + "% dari harga resmi.";
+    $("modeHint").textContent = st.mode === "24"
+      ? "Ada " + Math.round(PEAK_FRAC*100) + "% request masuk di jam sibuk → kredit lebih cepat habis."
+      : "Semua kredit kepakai di jam off-peak (harga kredit setengah).";
+
+    $("oC").textContent = usd(m.cost);
+    $("oC2").textContent = num(st.credits) + " kredit × $" + m.perCredit.toFixed(5) + "/kredit";
+
+    $("oR").textContent = usd(m.revenue);
+    $("oR2").textContent = "harga resmi terjual " + usd(m.listValue) + " × " + (m.revPct*100).toFixed(0) + "%";
+
+    $("oP").textContent = usd(m.profit);
+    $("oP").className = "v " + (m.profit>=0 ? "pos" : "neg");
+    var margin = m.revenue > 0 ? m.profit/m.revenue*100 : 0;
+    $("oP2").textContent = "margin " + margin.toFixed(0) + "% · ≈ Rp " + num(Math.round(m.profit*IDR));
+  }
+
+  function bind(){
+    $("plan").value = st.plan;
+    $("credits").value = st.credits;
+    $("disc").value = st.disc; $("discN").value = st.disc;
+    $("mode").value = st.mode;
+
+    $("plan").addEventListener("change", function(){ st.plan = this.value; save(); render(); });
+    $("credits").addEventListener("input", function(){ st.credits = +this.value || 0; save(); render(); });
+    $("disc").addEventListener("input", function(){ st.disc = +this.value; $("discN").value = this.value; save(); render(); });
+    $("discN").addEventListener("input", function(){ st.disc = Math.max(0, Math.min(98, +this.value || 0)); $("disc").value = st.disc; save(); render(); });
+    $("mode").addEventListener("change", function(){ st.mode = this.value; save(); render(); });
+  }
+
+  /* jam sibuk live — Alibaba pakai UTC+8, di sini ditampilin WIB (UTC+7) */
+  function cnNow(){ var d = new Date(); return new Date(d.getTime() + 8*3600000 + d.getTimezoneOffset()*60000); }
+  function isPeak(d){ var wd = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes()/60; return wd>=1 && wd<=5 && ((h>=9 && h<12) || (h>=14 && h<18)); }
+  function wib(d){ var h = (d.getUTCHours()+23)%24, m = d.getUTCMinutes(); return (h<10?"0":"")+h+":"+(m<10?"0":"")+m; }
+  function tick(){
+    var now = cnNow(), pk = isPeak(now), nxt = null, mins = 0;
+    for (var i=1;i<=4320;i++){ var t = new Date(now.getTime() + i*60000); if (isPeak(t) !== pk){ nxt = t; mins = i; break; } }
+    var hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][nxt ? nxt.getUTCDay() : 0];
+    $("clock").textContent = (pk ? "SEKARANG JAM SIBUK (kredit 2×)" : "SEKARANG OFF-PEAK (kredit setengah)") +
+      " — sampai " + hari + " " + wib(nxt) + " WIB (" + Math.floor(mins/60) + " jam " + (mins%60) + " menit lagi)";
+    $("clock").style.color = pk ? "var(--bad)" : "var(--ok)";
+  }
+
+  bind(); render(); tick(); setInterval(tick, 30000);
+})();
+</script>
+</body>
+</html>
