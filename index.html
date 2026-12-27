@@ -165,7 +165,7 @@
     var o = document.createElement("option"); o.value = p.id; o.textContent = p.n; $("plan").appendChild(o);
     if (p.id !== "pro43") { var a = document.createElement("option"); a.value = p.id; a.disabled = (p.id === "bundle"); a.textContent = p.n; $("upFrom").appendChild(a); }
   });
-  UP_TARGETS.forEach(function(id){ var p = PLANS.filter(function(x){return x.id===id;})[0]; var o = document.createElement("option"); o.value = id; o.textContent = p.n + " (+" + p.c/1000 + "rb)"; $("upTo").appendChild(o); });
+  UP_TARGETS.forEach(function(id){ var p = PLANS.filter(function(x){return x.id===id;})[0]; var o = document.createElement("option"); o.value = id; o.textContent = p.n; $("upTo").appendChild(o); });
 
   function planById(id){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id===id) return PLANS[i]; return PLANS[0]; }
   function usd(v,d){ d = d==null?2:d; return (v<0?"−$":"$") + Math.abs(v).toFixed(d); }
