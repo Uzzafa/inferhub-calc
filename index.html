@@ -28,7 +28,7 @@
   .discrow{display:flex;align-items:center;gap:12px}
   .discrow input[type=range]{flex:1}
   .discrow input[type=number]{width:92px}
-  .hint{font-size:12px;color:var(--mut);margin-top:5px}
+  .hint{font-size:12px;color:var(--mut);margin-top:5px;line-height:1.5}
   .out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
   @media (max-width:620px){.out{grid-template-columns:1fr}}
   .stat{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--in)}
@@ -38,6 +38,10 @@
   .pos{color:var(--ok)} .neg{color:var(--bad)}
   .note{font-size:12px;color:var(--mut);line-height:1.55}
   .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);margin-bottom:10px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:9px 10px;font:inherit;font-weight:600;cursor:pointer}
+  .tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .verdict{margin-top:12px;font-size:12.5px;color:var(--fg);line-height:1.5}
 </style>
 </head>
 <body>
@@ -45,22 +49,18 @@
   <h1>Kalkulator Profit InferHub</h1>
   <div class="pill" id="clock">memuat jam…</div>
 
+  <div class="tabs">
+    <button class="tab on" data-mode="biasa">Hitung biasa</button>
+    <button class="tab" data-mode="upgrade">Hitung upgrade</button>
+  </div>
+
   <div class="card">
     <div class="grid">
       <div>
-        <label>Paket Alibaba</label>
-        <select id="plan"></select>
-      </div>
-      <div>
-        <label>Jumlah kredit</label>
-        <input type="number" id="credits" min="0" step="1000" value="40000">
-        <div class="hint" id="credHint"></div>
-      </div>
-      <div>
         <label>Diskon ask di InferHub (% off)</label>
         <div class="discrow">
-          <input type="range" id="disc" min="40" max="98" step="0.5" value="79">
-          <input type="number" id="discN" min="0" max="98" step="0.5" value="79">
+          <input type="range" id="disc" min="40" max="98" step="0.5" value="81">
+          <input type="number" id="discN" min="0" max="98" step="0.5" value="81">
         </div>
         <div class="hint" id="discHint"></div>
       </div>
@@ -75,105 +75,216 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="out">
-      <div class="stat">
-        <div class="k">Modal</div>
-        <div class="v" id="oC">–</div>
-        <div class="s" id="oC2"></div>
+  <!-- ============ BIASA ============ -->
+  <div class="card" id="panelBiasa">
+    <div class="grid">
+      <div>
+        <label>Paket Alibaba</label>
+        <select id="plan"></select>
       </div>
-      <div class="stat">
-        <div class="k">Omzet</div>
-        <div class="v" id="oR">–</div>
-        <div class="s" id="oR2"></div>
-      </div>
-      <div class="stat">
-        <div class="k">Profit</div>
-        <div class="v" id="oP">–</div>
-        <div class="s" id="oP2"></div>
+      <div>
+        <label>Jumlah kredit</label>
+        <input type="number" id="credits" min="0" step="1000" value="80000">
+        <div class="hint" id="credHint"></div>
       </div>
     </div>
   </div>
 
+  <!-- ============ UPGRADE ============ -->
+  <div class="card" id="panelUpgrade" style="display:none">
+    <div class="grid">
+      <div>
+        <label>Paket sekarang</label>
+        <select id="upFrom"></select>
+      </div>
+      <div>
+        <label>Upgrade ke</label>
+        <select id="upTo"></select>
+      </div>
+      <div>
+        <label>Sisa hari di siklus ini</label>
+        <input type="number" id="days" min="1" max="31" step="1" value="30">
+        <div class="hint" id="daysHint"></div>
+      </div>
+      <div>
+        <label>Tagihan upgrade sekarang ($)</label>
+        <input type="number" id="bill" min="0" step="0.01" value="0">
+        <div class="hint" id="billHint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ HASIL ============ -->
+  <div class="card">
+    <div class="out" id="outBiasa">
+      <div class="stat"><div class="k">Modal</div><div class="v" id="oC">–</div><div class="s" id="oC2"></div></div>
+      <div class="stat"><div class="k">Omzet</div><div class="v" id="oR">–</div><div class="s" id="oR2"></div></div>
+      <div class="stat"><div class="k">Profit</div><div class="v" id="oP">–</div><div class="s" id="oP2"></div></div>
+    </div>
+
+    <div class="out" id="outUpgrade" style="display:none">
+      <div class="stat"><div class="k">Tambahan kredit</div><div class="v" id="uK">–</div><div class="s" id="uK2"></div></div>
+      <div class="stat"><div class="k">Bayar upgrade</div><div class="v" id="uC">–</div><div class="s" id="uC2"></div></div>
+      <div class="stat"><div class="k">Profit dari upgrade</div><div class="v" id="uP">–</div><div class="s" id="uP2"></div></div>
+    </div>
+
+    <div class="verdict" id="verdict"></div>
+  </div>
+
   <div class="note">
-    Harga resmi DeepSeek V4.1-Flash: $0.15 / 1 juta token input, $0.60 / 1 juta output, $0.003 cache.
-    Kredit Alibaba: 100 / 400 / 2 kredit per 1 juta token — jadi <b>1 dolar harga resmi = 333 kredit di off-peak, 667 kredit di jam sibuk</b>.
-    Omzet = (100 − diskon)% × nilai harga resmi. Profit = omzet − modal. Jam sibuk: Senin–Jumat 08:00–11:00 &amp; 13:00–17:00 WIB.
+    Harga resmi DeepSeek V4.1-Flash: $0.15 / 1 juta token input, $0.60 / output, $0.003 cache.
+    Kredit Alibaba: 100 / 400 / 2 per 1 juta token → <b>1 dolar harga resmi = 333 kredit di off-peak, 667 kredit di jam sibuk</b>.
+    Omzet = (100 − diskon)% × nilai harga resmi.
+    Tambahan kredit upgrade = (kredit paket baru − kredit paket lama) × sisa hari ÷ 30.
   </div>
 </div>
 
 <script>
 (function(){
   "use strict";
-  var LS = "ih_simple_v3";
+  var LS = "ih_simple_v4";
   var PLANS = [
-    {id:"lite6",  n:"Lite $6 / 20.000 kredit",        p:6,  c:20000},
-    {id:"promo3", n:"Lite promo $3 / 20.000 kredit",  p:3,  c:20000},
-    {id:"ess10",  n:"Essential $10 / 45.000 kredit",  p:10, c:45000},
-    {id:"std18",  n:"Standard $18 / 80.000 kredit",   p:18, c:80000},
-    {id:"pro43",  n:"Pro $43 / 200.000 kredit",       p:43, c:200000},
-    {id:"bundle", n:"Extra Bundle $15 / 20.000 kredit", p:15, c:20000}
+    {id:"lite3",  n:"Lite promo $3 / 20.000 kredit",   p:3,  pl:8,  c:20000},
+    {id:"lite6",  n:"Lite $6 / 20.000 kredit",         p:6,  pl:8,  c:20000},
+    {id:"ess10",  n:"Essential $10 / 45.000 kredit",   p:10, pl:16, c:45000},
+    {id:"std18",  n:"Standard $18 / 80.000 kredit",    p:18, pl:25, c:80000},
+    {id:"pro43",  n:"Pro $43 / 200.000 kredit",        p:43, pl:51, c:200000},
+    {id:"bundle", n:"Extra Bundle $15 / 20.000 kredit", p:15, pl:15, c:20000}
   ];
-  var CR_OFF = 333.5;            // kredit per $1 harga resmi, off-peak
-  var PEAK_FRAC = 35/168;        // porsi jam sibuk dalam seminggu (7 jam x 5 hari / 168 jam)
+  var UP_TARGETS = ["ess10","std18","pro43"];
+  var CR_OFF = 333.5;
+  var PEAK_FRAC = 35/168;
   var IDR = 16400;
   var $ = function(id){ return document.getElementById(id); };
 
   var st = (function(){ try{ return JSON.parse(localStorage.getItem(LS)) || null; }catch(e){ return null; } })()
-        || {plan:"promo3", credits:40000, disc:79, mode:"offpeak"};
+        || {tab:"biasa", plan:"lite3", credits:80000, disc:81, mode:"offpeak", upFrom:"lite6", upTo:"ess10", days:30, bill:5.11, billTouched:false};
   function save(){ try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} }
 
-  PLANS.forEach(function(p){ var o=document.createElement("option"); o.value=p.id; o.textContent=p.n; $("plan").appendChild(o); });
+  PLANS.forEach(function(p){
+    var o = document.createElement("option"); o.value = p.id; o.textContent = p.n; $("plan").appendChild(o);
+    if (p.id !== "pro43") { var a = document.createElement("option"); a.value = p.id; a.disabled = (p.id === "bundle"); a.textContent = p.n; $("upFrom").appendChild(a); }
+  });
+  UP_TARGETS.forEach(function(id){ var p = PLANS.filter(function(x){return x.id===id;})[0]; var o = document.createElement("option"); o.value = id; o.textContent = p.n + " (+" + p.c/1000 + "rb)"; $("upTo").appendChild(o); });
 
-  function plan(){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id===st.plan) return PLANS[i]; return PLANS[1]; }
+  function planById(id){ for (var i=0;i<PLANS.length;i++) if (PLANS[i].id===id) return PLANS[i]; return PLANS[0]; }
   function usd(v,d){ d = d==null?2:d; return (v<0?"−$":"$") + Math.abs(v).toFixed(d); }
-  function num(v){ return v.toLocaleString("id-ID"); }
+  function num(v){ return Math.round(v).toLocaleString("id-ID"); }
+  function crPerUsd(){ return CR_OFF * (st.mode === "24" ? (1 + PEAK_FRAC) : 1); }
 
-  function calc(){
-    var p = plan();
-    var perCredit = p.p / p.c;
-    var cost = st.credits * perCredit;
-    var crPerUsd = CR_OFF * (st.mode === "24" ? (1 + PEAK_FRAC) : 1);
-    var listValue = st.credits / crPerUsd;          // nilai harga resmi yang lu jual
-    var revPct = 1 - st.disc/100;
-    var revenue = listValue * revPct;
-    return {p:p, perCredit:perCredit, cost:cost, crPerUsd:crPerUsd, listValue:listValue, revPct:revPct, revenue:revenue, profit:revenue - cost};
+  function fillToSelect(){
+    var from = planById(st.upFrom);
+    Array.prototype.forEach.call($("upTo").options, function(o){
+      var p = planById(o.value);
+      o.disabled = p.c <= from.c;
+    });
+    if (planById(st.upTo).c <= from.c) { st.upTo = UP_TARGETS.filter(function(id){ return planById(id).c > from.c; })[0] || "pro43"; $("upTo").value = st.upTo; }
+  }
+  function autoBill(){
+    if (st.billTouched) return;
+    var f = planById(st.upFrom), t = planById(st.upTo);
+    st.bill = Math.round((t.pl - f.pl) * Math.min(1.1, st.days/30) * 100) / 100;
+    if (!isFinite(st.bill) || st.bill < 0) st.bill = 0;
+    $("bill").value = st.bill;
+  }
+
+  /* ---------- hitung: biasa ---------- */
+  function calcBiasa(){
+    var p = planById(st.plan);
+    var cost = st.credits * (p.p / p.c);
+    var listV = st.credits / crPerUsd();
+    var rev = listV * (1 - st.disc/100);
+    return { p:p, cost:cost, listV:listV, rev:rev, profit:rev - cost };
+  }
+  /* ---------- hitung: upgrade ---------- */
+  function calcUpgrade(){
+    var f = planById(st.upFrom), t = planById(st.upTo);
+    var ratio = st.days / 30;
+    var extra = Math.ceil((t.c - f.c) * ratio);
+    var bill = +st.bill || 0;
+    var listV = extra / crPerUsd();
+    var rev = listV * (1 - st.disc/100);
+    return { f:f, t:t, ratio:ratio, extra:extra, bill:bill, listV:listV, rev:rev, profit:rev - bill,
+             cpcExtra: extra ? bill/extra : 0, totalCredits: f.c + extra };
   }
 
   function render(){
-    var m = calc();
-    $("credHint").textContent = "= " + (m.p.c>0 ? (st.credits/m.p.c).toFixed(2).replace(/\.?0+$/,"") : 0) + " paket × " + num(m.p.c);
-    $("discHint").textContent = "Lu terima " + (m.revPct*100).toFixed(1).replace(/\.0$/,"") + "% dari harga resmi.";
-    $("modeHint").textContent = st.mode === "24"
-      ? "Ada " + Math.round(PEAK_FRAC*100) + "% request masuk di jam sibuk → kredit lebih cepat habis."
-      : "Semua kredit kepakai di jam off-peak (harga kredit setengah).";
+    var disc = st.disc;
+    $("disc").value = disc; $("discN").value = disc;
+    $("discHint").textContent = "Lu terima " + (100 - disc).toFixed(1).replace(/\.0$/,"") + "% dari harga resmi.";
+    $("modeHint").textContent = st.mode === "24" ? "Ada " + Math.round(PEAK_FRAC*100) + "% request kena jam sibuk (kredit 2×)." : "Semua kredit kepakai di off-peak (harga kredit setengah).";
+    $("mode").value = st.mode;
 
-    $("oC").textContent = usd(m.cost);
-    $("oC2").textContent = num(st.credits) + " kredit × $" + m.perCredit.toFixed(5) + "/kredit";
+    var biasa = st.tab !== "upgrade";
+    $("panelBiasa").style.display = biasa ? "" : "none";
+    $("panelUpgrade").style.display = biasa ? "none" : "";
+    $("outBiasa").style.display = biasa ? "" : "none";
+    $("outUpgrade").style.display = biasa ? "none" : "";
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){ b.classList.toggle("on", b.dataset.mode === st.tab); });
 
-    $("oR").textContent = usd(m.revenue);
-    $("oR2").textContent = "harga resmi terjual " + usd(m.listValue) + " × " + (m.revPct*100).toFixed(0) + "%";
+    if (biasa){
+      $("plan").value = st.plan; $("credits").value = st.credits;
+      var m = calcBiasa();
+      $("credHint").textContent = "= " + (st.credits / m.p.c).toFixed(2).replace(/\.?0+$/,"") + " paket × " + num(m.p.c);
+      $("oC").textContent = usd(m.cost);
+      $("oC2").textContent = num(st.credits) + " kredit × $" + (m.p.p/m.p.c).toFixed(5) + "/kredit";
+      $("oR").textContent = usd(m.rev);
+      $("oR2").textContent = "harga resmi terjual " + usd(m.listV) + " × " + (100-disc).toFixed(1).replace(/\.0$/,"") + "%";
+      $("oP").textContent = usd(m.profit);
+      $("oP").className = "v " + (m.profit >= 0 ? "pos" : "neg");
+      var margin = m.rev > 0 ? m.profit/m.rev*100 : 0;
+      $("oP2").textContent = "margin " + margin.toFixed(0) + "% · ≈ Rp " + num(m.profit*IDR);
+      var be = 100*(1 - crPerUsd()*(m.p.p/m.p.c));
+      $("verdict").innerHTML = m.profit >= 0
+        ? "✅ Untung. Break-even di diskon <b>" + be.toFixed(1) + "% off</b> — lebih dalam dari itu rugi."
+        : "❌ Rugi. Break-even di diskon <b>" + be.toFixed(1) + "% off</b>.";
+      return;
+    }
 
-    $("oP").textContent = usd(m.profit);
-    $("oP").className = "v " + (m.profit>=0 ? "pos" : "neg");
-    var margin = m.revenue > 0 ? m.profit/m.revenue*100 : 0;
-    $("oP2").textContent = "margin " + margin.toFixed(0) + "% · ≈ Rp " + num(Math.round(m.profit*IDR));
+    // upgrade
+    fillToSelect();
+    $("upFrom").value = st.upFrom; $("upTo").value = st.upTo;
+    $("days").value = st.days;
+    autoBill();
+    var u = calcUpgrade();
+    $("daysHint").textContent = "Siklus langganan = 30 hari (31 hari → prorata bisa lewat dikit).";
+    $("billHint").textContent = "Auto dari harga coret, ganti pakai angka \"Total Due\" di checkout kalau beda.";
+
+    $("uK").textContent = num(u.extra);
+    $("uK2").textContent = "(" + num(u.t.c) + " − " + num(u.f.c) + ") × " + (u.ratio).toFixed(2) + " · total siklus jadi " + num(u.totalCredits);
+    $("uC").textContent = usd(u.bill);
+    $("uC2").textContent = "= $" + u.cpcExtra.toFixed(5) + "/kredit tambahan";
+    $("uP").textContent = usd(u.profit);
+    $("uP").className = "v " + (u.profit >= 0 ? "pos" : "neg");
+    var roi = u.bill > 0 ? u.profit/u.bill*100 : 0;
+    $("uP2").textContent = "omzet " + usd(u.rev) + " − bayar " + usd(u.bill) + " · ROI " + roi.toFixed(0) + "%";
+
+    var beU = u.cpcExtra > 0 ? 100*(1 - crPerUsd()*u.cpcExtra) : 0;
+    var cpcNow = u.f.p / u.f.c;
+    var cheaper = u.cpcExtra < cpcNow;
+    $("verdict").innerHTML = (u.profit >= 0
+        ? "✅ <b>Worth it</b> — bayar " + usd(u.bill) + " dapat " + num(u.extra) + " kredit → profit " + usd(u.profit) + " (ROI " + roi.toFixed(0) + "%)."
+        : "❌ <b>Nggak worth</b> — di diskon " + disc + "% off, upgrade malah rugi " + usd(-u.profit) + ".")
+      + " Harga kredit tambahan $" + u.cpcExtra.toFixed(5) + (cheaper ? " (lebih murah" : " (lebih mahal") + " dari $" + cpcNow.toFixed(5) + "/kredit di paket sekarang)."
+      + " Break-even-nya di diskon <b>" + beU.toFixed(1) + "% off</b>.";
   }
 
   function bind(){
-    $("plan").value = st.plan;
-    $("credits").value = st.credits;
-    $("disc").value = st.disc; $("discN").value = st.disc;
-    $("mode").value = st.mode;
-
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function(b){
+      b.addEventListener("click", function(){ st.tab = b.dataset.mode; save(); render(); });
+    });
     $("plan").addEventListener("change", function(){ st.plan = this.value; save(); render(); });
     $("credits").addEventListener("input", function(){ st.credits = +this.value || 0; save(); render(); });
-    $("disc").addEventListener("input", function(){ st.disc = +this.value; $("discN").value = this.value; save(); render(); });
-    $("discN").addEventListener("input", function(){ st.disc = Math.max(0, Math.min(98, +this.value || 0)); $("disc").value = st.disc; save(); render(); });
+    $("disc").addEventListener("input", function(){ st.disc = +this.value; save(); render(); });
+    $("discN").addEventListener("input", function(){ st.disc = Math.max(0, Math.min(98, +this.value || 0)); save(); render(); });
     $("mode").addEventListener("change", function(){ st.mode = this.value; save(); render(); });
+    $("upFrom").addEventListener("change", function(){ st.upFrom = this.value; st.billTouched = false; save(); render(); });
+    $("upTo").addEventListener("change", function(){ st.upTo = this.value; st.billTouched = false; save(); render(); });
+    $("days").addEventListener("input", function(){ st.days = Math.max(1, Math.min(31, +this.value || 30)); st.billTouched = false; save(); render(); });
+    $("bill").addEventListener("input", function(){ st.bill = +this.value || 0; st.billTouched = true; save(); render(); });
   }
 
-  /* jam sibuk live — Alibaba pakai UTC+8, di sini ditampilin WIB (UTC+7) */
+  /* jam sibuk live — Alibaba UTC+8, ditampilin WIB */
   function cnNow(){ var d = new Date(); return new Date(d.getTime() + 8*3600000 + d.getTimezoneOffset()*60000); }
   function isPeak(d){ var wd = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes()/60; return wd>=1 && wd<=5 && ((h>=9 && h<12) || (h>=14 && h<18)); }
   function wib(d){ var h = (d.getUTCHours()+23)%24, m = d.getUTCMinutes(); return (h<10?"0":"")+h+":"+(m<10?"0":"")+m; }
